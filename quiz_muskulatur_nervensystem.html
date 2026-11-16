@@ -1,0 +1,589 @@
+<!DOCTYPE html>
+<html lang="de">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Interaktives Gesamt-Quiz: Muskulatur & Peripheres Nervensystem</title>
+<style>
+  :root {
+    --bg: #f8fafc;
+    --card: #ffffff;
+    --text: #1e293b;
+    --muted: #64748b;
+    --primary: #2563eb;
+    --primary-hover: #1d4ed8;
+    --success-bg: #dcfce7;
+    --success-border: #22c55e;
+    --success-text: #15803d;
+    --error-bg: #fee2e2;
+    --error-border: #ef4444;
+    --error-text: #b91c1c;
+    --border: #e2e8f0;
+  }
+  * { box-sizing: border-box; font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif; }
+  body { background: var(--bg); color: var(--text); margin: 0; padding: 16px; display: flex; justify-content: center; }
+  .container { width: 100%; max-width: 780px; background: var(--card); border-radius: 16px; box-shadow: 0 4px 20px rgba(0,0,0,0.06); padding: 24px 28px; border: 1px solid var(--border); }
+  .header { display: flex; justify-content: space-between; align-items: center; margin-bottom: 16px; flex-wrap: wrap; gap: 8px; }
+  .title { font-size: 1.22rem; font-weight: 700; margin: 0; }
+  .badge { background: #eff6ff; color: var(--primary); padding: 4px 12px; border-radius: 999px; font-size: 0.85rem; font-weight: 600; }
+  .progress-wrap { width: 100%; height: 8px; background: var(--border); border-radius: 999px; overflow: hidden; margin-bottom: 20px; }
+  .progress-bar { height: 100%; background: var(--primary); width: 0%; transition: width 0.3s ease; }
+  .meta-row { display: flex; justify-content: space-between; align-items: center; margin-bottom: 8px; gap: 8px; flex-wrap: wrap; }
+  .category { font-size: 0.8rem; text-transform: uppercase; letter-spacing: 0.05em; color: var(--muted); font-weight: 600; }
+  .type-tag { font-size: 0.78rem; padding: 3px 10px; border-radius: 999px; font-weight: 600; background: #f1f5f9; color: #475569; }
+  .type-tag.multi { background: #fef3c7; color: #b45309; }
+  .question { font-size: 1.13rem; font-weight: 600; line-height: 1.45; margin-bottom: 18px; }
+  .options { display: flex; flex-direction: column; gap: 10px; }
+  .option-btn {
+    text-align: left; background: #fff; border: 2px solid var(--border); border-radius: 12px;
+    padding: 13px 16px; font-size: 0.96rem; color: var(--text); cursor: pointer;
+    transition: all 0.15s ease; display: flex; align-items: center; gap: 12px;
+  }
+  .option-btn:hover:not(:disabled) { border-color: var(--primary); background: #f8faff; }
+  .option-btn.selected { border-color: var(--primary); background: #eff6ff; }
+  .option-btn:disabled { cursor: default; }
+  .option-btn.correct { background: var(--success-bg); border-color: var(--success-border); color: var(--success-text); font-weight: 600; }
+  .option-btn.wrong { background: var(--error-bg); border-color: var(--error-border); color: var(--error-text); }
+  .marker {
+    min-width: 28px; height: 28px; border-radius: 8px; background: #f1f5f9; border: 1.5px solid #cbd5e1;
+    display: flex; align-items: center; justify-content: center; font-weight: 700; font-size: 0.85rem; color: #334155;
+  }
+  .option-btn.selected .marker { background: var(--primary); border-color: var(--primary); color: #fff; }
+  .option-btn.correct .marker { background: var(--success-border); border-color: var(--success-border); color: #fff; }
+  .option-btn.wrong .marker { background: var(--error-border); border-color: var(--error-border); color: #fff; }
+  .feedback {
+    margin-top: 18px; padding: 14px 16px; border-radius: 12px; font-size: 0.94rem; line-height: 1.45;
+    display: none; background: #f1f5f9; border-left: 4px solid var(--primary);
+  }
+  .feedback.show { display: block; }
+  .controls { display: flex; justify-content: space-between; align-items: center; margin-top: 22px; gap: 12px; flex-wrap: wrap; }
+  .btn {
+    background: var(--primary); color: #fff; border: none; border-radius: 10px; padding: 11px 20px;
+    font-size: 0.95rem; font-weight: 600; cursor: pointer; transition: background 0.15s;
+  }
+  .btn:hover:not(:disabled) { background: var(--primary-hover); }
+  .btn:disabled { opacity: 0.4; cursor: not-allowed; }
+  .btn-secondary { background: #e2e8f0; color: var(--text); }
+  .btn-secondary:hover:not(:disabled) { background: #cbd5e1; }
+  .btn-check { background: #0f172a; }
+  .btn-check:hover:not(:disabled) { background: #334155; }
+  .result-box { text-align: center; padding: 20px 10px; display: none; }
+  .score-circle {
+    width: 115px; height: 115px; border-radius: 50%; background: #eff6ff; border: 4px solid var(--primary);
+    display: flex; flex-direction: column; align-items: center; justify-content: center; margin: 0 auto 16px;
+  }
+  .score-num { font-size: 1.65rem; font-weight: 800; color: var(--primary); }
+  .score-sub { font-size: 0.8rem; color: var(--muted); }
+  .filter-bar { display: flex; gap: 6px; margin-bottom: 16px; flex-wrap: wrap; }
+  .chip {
+    padding: 5px 10px; border-radius: 999px; border: 1px solid var(--border); background: #fff;
+    font-size: 0.78rem; cursor: pointer; color: var(--muted); font-weight: 500;
+  }
+  .chip.active { background: var(--primary); color: #fff; border-color: var(--primary); }
+</style>
+</head>
+<body>
+<div class="container">
+  <div class="header">
+    <h1 class="title">💪 Gesamt-Quiz: Muskulatur & Peripheres Nervensystem</h1>
+    <span class="badge" id="scoreBadge">Punkte: 0 / 0</span>
+  </div>
+
+  <div class="filter-bar" id="filterBar"></div>
+  <div class="progress-wrap"><div class="progress-bar" id="progressBar"></div></div>
+
+  <div id="quizArea">
+    <div class="meta-row">
+      <span class="category" id="categoryLabel">Kategorie</span>
+      <span class="type-tag" id="typeTag">Einzelauswahl</span>
+    </div>
+    <div class="question" id="questionText">Frage lädt...</div>
+    <div class="options" id="optionsContainer"></div>
+    <div class="feedback" id="feedbackBox"></div>
+    <div class="controls">
+      <span id="counterText" style="font-size: 0.9rem; color: var(--muted);">Frage 1 von 24</span>
+      <div style="display:flex; gap:8px; flex-wrap:wrap;">
+        <button class="btn btn-secondary" onclick="restartQuiz(false)">Neu mischen</button>
+        <button class="btn btn-check" id="checkBtn" onclick="checkMultiAnswer()" style="display:none;" disabled>Antwort prüfen</button>
+        <button class="btn" id="nextBtn" onclick="nextQuestion()" disabled>Weiter →</button>
+      </div>
+    </div>
+  </div>
+
+  <div class="result-box" id="resultBox">
+    <div class="score-circle">
+      <div class="score-num" id="finalPercent">0%</div>
+      <div class="score-sub" id="finalFraction">0 / 0</div>
+    </div>
+    <h2 id="resultTitle" style="margin: 0 0 8px;">Geschafft!</h2>
+    <p id="resultText" style="color: var(--muted); margin-bottom: 22px;"></p>
+    <div style="display:flex; gap:10px; justify-content:center; flex-wrap:wrap;">
+      <button class="btn btn-secondary" id="retryWrongBtn" onclick="restartQuiz(true)" style="display:none;">Nur falsche wiederholen</button>
+      <button class="btn" onclick="restartQuiz(false)">Komplettes Quiz neu starten</button>
+    </div>
+  </div>
+</div>
+
+<script>
+const allQuestions = [
+  // 1. Muskelgewebe und Funktionen
+  {
+    cat: "1. Gewebe & Funktionen",
+    multi: true,
+    q: "Welche Aussagen zu den drei Arten von Muskelgewebe sind RICHTIG? (Mehrfachauswahl)",
+    options: [
+      "Glatte Muskulatur: langsam, unwillkürlich, Ruhetonus, gesteuert über das vegetative Nervensystem (z. B. Magen-Darm-Trakt, Blutgefäße).",
+      "Quergestreifte Skelettmuskulatur: willkürlich, jede Muskelfaser hat mehrere Zellkerne, hohe Kontraktionsgeschwindigkeit möglich.",
+      "Herzmuskel: Sonderform der quergestreiften Muskulatur, unwillkürlich, eigene Erregungsleitung, Kontraktionsgeschwindigkeit mit Skelettmuskel vergleichbar.",
+      "Herzmuskel und glatte Muskulatur werden beide willkürlich über das somatische Nervensystem gesteuert."
+    ],
+    correct: [0, 1, 2],
+    exp: "Sowohl glatte Muskulatur als auch der Herzmuskel arbeiten unwillkürlich (Herzmuskel mit eigener Erregungsleitung)."
+  },
+  {
+    cat: "1. Gewebe & Funktionen",
+    multi: true,
+    q: "Welche Aussagen zu Funktionen, Wirkungsgrad und Geschlechtsvergleich der Muskulatur treffen zu? (Mehrfachauswahl)",
+    options: [
+      "Die drei Hauptfunktionen der Muskulatur sind Bewegung, Haltung und Wärmeproduktion.",
+      "Die Umwandlung chemischer in mechanische Energie im Sarkomer hat einen Wirkungsgrad von max. 40–50 % (Gesamtwirkungsgrad inkl. Zusatzprozesse: 20–30 %).",
+      "Im Geschlechtsvergleich (Männer = 100 %) ist der Kraftunterschied bei Unterarmstreckern/-beugern am größten (Frauen grob 60 %).",
+      "Am kleinsten ist der Geschlechtsunterschied bei Kaumuskulatur sowie Hüft- und Unterschenkelbeugern (Frauen grob 85–90 %)."
+    ],
+    correct: [0, 1, 2, 3],
+    exp: "Alle vier Aussagen entsprechen exakt den Angaben aus den Folien (der Energieverlust bei der Kontraktion dient der Wärmeproduktion)."
+  },
+
+  // 2. Muskelfasertypen
+  {
+    cat: "2. Muskelfasertypen",
+    multi: true,
+    q: "Welche Eigenschaften treffen auf Muskelfasern vom TYP I zu? (Mehrfachauswahl)",
+    options: [
+      "Farbe rot, hoher Myoglobin- und hoher Mitochondriengehalt",
+      "Langsame Kontraktionsgeschwindigkeit und geringe Ermüdbarkeit",
+      "Überwiegend oxidativer Stoffwechsel und niedrige Myosin-ATPase- sowie LDH-Aktivität",
+      "Dominieren z. B. im M. soleus und bei Langstreckenläufern"
+    ],
+    correct: [0, 1, 2, 3],
+    exp: "Typ-I-Fasern sind die roten, ausdauernden Slow-Twitch-Fasern (hoher Myoglobin-/Mitochondriengehalt, oxidativ)."
+  },
+  {
+    cat: "2. Muskelfasertypen",
+    multi: true,
+    q: "Welche Merkmale unterscheiden TYP IIX (IID) von Typ I und Typ IIA? (Mehrfachauswahl)",
+    options: [
+      "Weiße Farbe, niedriger Myoglobin- und niedriger Mitochondriengehalt",
+      "Am schnellsten kontrahierend, aber rasche Ermüdbarkeit",
+      "Rein glykolytischer Stoffwechsel sowie hohe Myosin-ATPase- und hohe LDH-Aktivität",
+      "Dominieren bei Langstreckenläufern und im M. soleus"
+    ],
+    correct: [0, 1, 2],
+    exp: "Typ IIX (IID) sind die weißen, glykolytischen Fast-Twitch-Fasern (z. B. beim Sprint); Typ IIA liegt als intermediärer Typ (rot, oxidativ + begrenzt glykolytisch, mittel bis hoch) dazwischen."
+  },
+  {
+    cat: "2. Muskelfasertypen",
+    multi: false,
+    q: "Welche Zuordnung von Muskel und typischer Faserverteilung aus den Gewebeschnitten der Folie ist KORREKT?",
+    options: [
+      "M. soleus = schneller Muskel | M. gastrocnemius = langsamer Muskel",
+      "M. soleus = langsamer Muskel (überwiegend Typ I) | Flexor carpi radialis = mittelschnell | M. gastrocnemius = schneller Muskel (gemischt mit IID)",
+      "Flexor carpi radialis = rein Typ IIX | M. soleus = rein Typ IIA",
+      "Alle drei genannten Muskeln bestehen zu 90 % aus Typ-I-Fasern"
+    ],
+    correct: [1],
+    exp: "Gewebeschnitte: M. soleus = überwiegend Typ I (langsam), Flexor carpi radialis = mittelschnell, M. gastrocnemius = schnell (gemischt mit IID)."
+  },
+
+  // 3. Einteilung der Skelettmuskeln
+  {
+    cat: "3. Muskeleinteilung",
+    multi: true,
+    q: "Welche anatomischen Grundbegriffe am Skelettmuskel sind richtig definiert? (Mehrfachauswahl)",
+    options: [
+      "Fascia = Muskelhülle",
+      "Origo = Ursprung (proximal bzw. kranial)",
+      "Insertio = Ansatz (distal bzw. kaudal)",
+      "Weiße Linie in der Schemazeichnung = Kraftwirkungslinie"
+    ],
+    correct: [0, 1, 2, 3],
+    exp: "Alle vier Grundbegriffe sind exakt so auf der Folie definiert."
+  },
+  {
+    cat: "3. Muskeleinteilung",
+    multi: true,
+    q: "Welche Zuordnungen von Muskelform bzw. Gelenkbezug und Beispiel stimmen? (Mehrfachauswahl)",
+    options: [
+      "Eingelenkiger Muskel: M. brachialis | Zweigelenkiger Muskel: M. biceps brachii",
+      "Einköpfig, parallelfaserig: M. sartorius | Zweiköpfig, parallelfaserig: M. biceps brachii",
+      "Zweibäuchig, parallelfaserig: M. omohyoideus | Durch Zwischensehnen unterteilt, mehrbäuchig: M. rectus abdominis",
+      "Einfach gefiedert: M. semitendinosus | Zweifach gefiedert: M. flexor hallucis longus | Mehrköpfig, flach: M. serratus anterior"
+    ],
+    correct: [0, 1, 2, 3],
+    exp: "Alle genannten Beispiele aus den Tabellen 'Nach Gelenkbezug' und 'Nach Form' sind richtig."
+  },
+  {
+    cat: "3. Muskeleinteilung",
+    multi: true,
+    q: "Nach welchen Kriterien werden Muskeln anatomisch benannt? (Mehrfachauswahl)",
+    options: [
+      "Zahl der Ursprünge und Form",
+      "Größe bzw. Länge",
+      "Faserverlauf",
+      "Lage und Lokalisation von Ursprung/Ansatz (z. B. M. pectineus)"
+    ],
+    correct: [0, 1, 2, 3],
+    exp: "Alle sechs Kriterien (Zahl der Ursprünge, Form, Größe/Länge, Faserverlauf, Lage, Lokalisation Ursprung/Ansatz) dienen der Namensgebung."
+  },
+
+  // 4. Mechanik: parallelfaserig vs. gefiedert
+  {
+    cat: "4. Muskelmechanik",
+    multi: true,
+    q: "Welche Aussagen zu ACSA und PCSA sind KORREKT? (Mehrfachauswahl)",
+    options: [
+      "ACSA (anatomischer Querschnitt) = ein Schnitt senkrecht zur Muskellängsachse an der dicksten Stelle.",
+      "PCSA (physiologischer Querschnitt) = Summe der Schnitte senkrecht zu jeder einzelnen Muskelfaser.",
+      "Bei parallelfaseriger Muskulatur gilt: ACSA = PCSA.",
+      "Bei gefiederter Muskulatur gilt: PCSA > ACSA."
+    ],
+    correct: [0, 1, 2, 3],
+    exp: "Alle vier Aussagen beschreiben den Unterschied zwischen anatomischem und physiologischem Querschnitt korrekt."
+  },
+  {
+    cat: "4. Muskelmechanik",
+    multi: true,
+    q: "Welche mechanischen Unterschiede bestehen zwischen parallelfaserigen und gefiederten Muskeln? (Mehrfachauswahl)",
+    options: [
+      "Parallelfaserig: große Hubhöhe (Faserverkürzung = Muskelverkürzung), direkte Kraftübertragung (Fs = Fm).",
+      "Gefiedert: Winkel zur Sehne (bis 30°), Kraft an der Sehne berechnet sich über Fs = Fm × cos α.",
+      "Gefiedert: mehr Kraft bei gleichem ACSA (Platzersparnis), aber eingeschränkte Hubhöhe und geringere Kontraktionsgeschwindigkeit.",
+      "Durch den Fiederungswinkel ist die Sehnenkraft gefiederter Muskeln in der Praxis immer kleiner als bei parallelfaserigen Muskeln gleichen Volumens."
+    ],
+    correct: [0, 1, 2],
+    exp: "Obwohl über cos α ein kleiner Teil verloren geht, überwiegt der riesige Gewinn an PCSA deutlich (siehe Zahlenbeispiel: 1.140 N vs. 500 N)."
+  },
+  {
+    cat: "4. Muskelmechanik",
+    multi: false,
+    q: "Zahlenbeispiel aus der Vorlesung: Ein gefiederter Muskel hat V = 300 cm³, Faserlänge L = 6 cm (PCSA = 50 cm²), spezifische Spannung 25 N/cm² und Fiederungswinkel 25° (cos 25° = 0,91). Wie groß ist die Kraft Fs an der Sehne?",
+    options: [
+      "500 N (wie beim gleich großen parallelfaserigen Muskel)",
+      "1.250 N",
+      "1.140 N (50 × 25 × 0,91)",
+      "750 N"
+    ],
+    correct: [2],
+    exp: "Rechenweg: PCSA = 300 / 6 = 50 cm². Fm = 50 cm² × 25 N/cm² = 1.250 N. Fs = 1.250 N × 0,91 ≈ 1.140 N (mehr als doppelt so viel wie 500 N beim parallelfaserigen Vergleichsmuskel!)."
+  },
+
+  // 5. Aufbau eines Skelettmuskels & Sarkomer
+  {
+    cat: "5. Aufbau & Sarkomer",
+    multi: true,
+    q: "Welche Hüllstrukturen und Bestandteile des Skelettmuskels sind richtig zugeordnet? (Mehrfachauswahl)",
+    options: [
+      "Epimysium / Muskelfaszie = Außenhülle des gesamten Muskels",
+      "Perimysium = Hülle um ein Muskelfaserbündel",
+      "Endomysium = Hülle um die einzelne Muskelfaser",
+      "Sarkolemm = Zellmembran der Muskelfaser"
+    ],
+    correct: [0, 1, 2, 3],
+    exp: "Hierarchie von außen nach innen: Muskel (Epimysium) -> Muskelfaserbündel (Perimysium) -> Muskelfaser (Endomysium & Sarkolemm) -> Myofibrille -> Sarkomer."
+  },
+  {
+    cat: "5. Aufbau & Sarkomer",
+    multi: true,
+    q: "Welche Aussagen zum Sarkomer und seinen Bausteinen treffen zu? (Mehrfachauswahl)",
+    options: [
+      "Das Sarkomer ist die kleinste kontraktile Einheit des Skelettmuskels.",
+      "Die drei zentralen Protein-Bausteine sind Aktin, Myosin (golfschlägerartige Untereinheiten) und Titin.",
+      "Z-Streifen (Scheiben) bilden die seitliche Begrenzung, die M-Linie die Mitte des Sarkomers.",
+      "T-Tubulus und sarkoplasmatisches Retikulum sind Membransysteme innerhalb der Muskelfaser."
+    ],
+    correct: [0, 1, 2, 3],
+    exp: "Alle vier Aussagen geben den Aufbau von Muskelfaser, Myofibrille und Sarkomer exakt wieder."
+  },
+
+  // 6. Innervation & Peripheres Nervensystem
+  {
+    cat: "6. Innervation & PNS",
+    multi: true,
+    q: "Wie läuft die Signalübertragung vom Neuron bis zur Muskelfaser ab? (Mehrfachauswahl)",
+    options: [
+      "Im Axon (umgeben von Schwannscher Scheide / Myelin mit Ranvierschen Schnürringen) erfolgt die Weiterleitung elektrisch.",
+      "Im synaptischen Spalt erfolgt die Übertragung chemisch über Neurotransmitter (Vesikelfreisetzung am Endknopf).",
+      "An der postsynaptischen Membran öffnen sich Ionenkanäle (Na⁺-Einstrom), wodurch wieder ein elektrisches Signal entsteht.",
+      "Die Übertragung im synaptischen Spalt erfolgt rein elektrisch ohne Neurotransmitter."
+    ],
+    correct: [0, 1, 2],
+    exp: "Ablauf: Elektrisches Aktionspotential im Axon -> chemische Übertragung per Neurotransmitter im synaptischen Spalt -> Na⁺-Einstrom löst postsynaptisch wieder ein elektrisches Signal aus."
+  },
+  {
+    cat: "6. Innervation & PNS",
+    multi: true,
+    q: "Welche Zuordnungen zur Gliederung des Nervensystems und den Nervengeflechten sind RICHTIG? (Mehrfachauswahl)",
+    options: [
+      "ZNS = Gehirn (Großhirn, Kleinhirn) und Rückenmark (inkl. Cauda equina); PNS = Hirnnerven und Spinalnerven.",
+      "Plexus cervicalis = Halsgeflecht | Plexus brachialis = Armgeflecht",
+      "Plexus lumbalis = Lendengeflecht | Plexus sacralis = Kreuzgeflecht",
+      "N. femoralis = Ischiasnerv | N. ischiadicus = Schenkelnerv"
+    ],
+    correct: [0, 1, 2],
+    exp: "Umgekehrt: N. femoralis = Schenkelnerv, N. ischiadicus = Ischiasnerv (zudem ziehen Interkostalnerven als Zwischenrippennerven zwischen den Rippen)."
+  },
+
+  // 7. Motorische Einheit & Koordination
+  {
+    cat: "7. Motorische Einheit",
+    multi: true,
+    q: "Welche Aussagen zur motorischen Einheit stimmen? (Mehrfachauswahl)",
+    options: [
+      "Definition: Gesamtheit aller Muskelfasern, die von einer motorischen Nervenfaser (Motoneuron) innerviert werden.",
+      "Eine motorische Einheit umfasst je nach Muskel ca. 10 bis 2.000 Synapsen / Muskelfasern.",
+      "Augenmuskel: ca. 10 Fasern je Motoneuron -> hoch differenzierte, fein steuerbare Bewegung.",
+      "Skelettmuskel der unteren Extremität: ca. 2.000 Fasern je Motoneuron -> wenig differenzierte, grobe Bewegung."
+    ],
+    correct: [0, 1, 2, 3],
+    exp: "Alle vier Punkte zur motorischen Einheit und zum Innervationsverhältnis (Auge vs. Bein) sind exakt richtig."
+  },
+  {
+    cat: "7. Motorische Einheit",
+    multi: true,
+    q: "Welche Aussagen zu intra- und intermuskulärer Koordination sowie Agonist/Antagonist sind richtig? (Mehrfachauswahl)",
+    options: [
+      "Intramuskuläre Koordination: Zusammenspiel innerhalb eines Muskels (abhängig von Anzahl/Größe rekrutierter motorischer Einheiten und zentraler Ansteuerung).",
+      "Intermuskuläre Koordination: Zusammenspiel verschiedener Muskeln (Aktivität von Agonist und Antagonist, z. B. Bizeps und Trizeps).",
+      "Agonist (Spieler) führt die Bewegung aktiv durch Kontraktion aus; Antagonist (Gegenspieler) sitzt gegenüber, dehnt sich oder bremst.",
+      "Intramuskuläres Koordinationstraining trainiert das Nervensystem darauf, möglichst viele Fasern eines Muskels gleichzeitig zu aktivieren."
+    ],
+    correct: [0, 1, 2, 3],
+    exp: "Alle vier Aussagen beschreiben die Koordination und das Agonist-Antagonist-Prinzip korrekt."
+  },
+
+  // 8. Kontraktionsformen & Synergisten
+  {
+    cat: "8. Kontraktionsformen",
+    multi: true,
+    q: "Wie unterscheiden sich isometrische und isotonische Kontraktion? (Mehrfachauswahl)",
+    options: [
+      "Isometrisch: Der äußere Muskel verkürzt sich nicht, die Sarkomere verkürzen jedoch und die Muskelsehnen werden gedehnt.",
+      "Isotonisch: Der Muskel verkürzt sich, während die mechanische Spannung in den Muskelsehnen konstant bleibt.",
+      "Bei der synergistischen Muskelfunktion (z. B. Sit-up mit EMG) arbeiten mehrere Muskeln gemeinsam an einer Bewegung (u. a. M. rectus abdominis, M. rectus femoris, M. sartorius, M. sternocleidomastoideus).",
+      "Bei einer isometrischen Kontraktion verkürzen sich weder der Muskel noch die Sarkomere."
+    ],
+    correct: [0, 1, 2],
+    exp: "Wichtiges Detail: Auch bei der isometrischen Kontraktion verkürzen sich die Sarkomere – dies wird durch die Dehnung der elastischen Sehnen (Federsymbol) ausgeglichen, sodass die Gesamtlänge gleich bleibt."
+  }
+];
+
+let activeCategory = "Alle";
+let currentPool = [];
+let currentIndex = 0;
+let score = 0;
+let wrongQuestions = [];
+let answered = false;
+let selectedIndices = new Set();
+
+function initFilters() {
+  const cats = ["Alle", ...new Set(allQuestions.map(q => q.cat))];
+  const bar = document.getElementById("filterBar");
+  bar.innerHTML = "";
+  cats.forEach(c => {
+    const btn = document.createElement("button");
+    btn.className = "chip" + (c === activeCategory ? " active" : "");
+    btn.textContent = c;
+    btn.onclick = () => {
+      activeCategory = c;
+      initFilters();
+      restartQuiz(false);
+    };
+    bar.appendChild(btn);
+  });
+}
+
+function shuffle(arr) {
+  const copy = [...arr];
+  for (let i = copy.length - 1; i > 0; i--) {
+    const j = Math.floor(Math.random() * (i + 1));
+    [copy[i], copy[j]] = [copy[j], copy[i]];
+  }
+  return copy;
+}
+
+function restartQuiz(onlyWrong) {
+  if (onlyWrong && wrongQuestions.length > 0) {
+    currentPool = shuffle(wrongQuestions);
+  } else {
+    const filtered = activeCategory === "Alle" ? allQuestions : allQuestions.filter(q => q.cat === activeCategory);
+    currentPool = shuffle(filtered);
+  }
+  currentIndex = 0;
+  score = 0;
+  wrongQuestions = [];
+  document.getElementById("quizArea").style.display = "block";
+  document.getElementById("resultBox").style.display = "none";
+  renderQuestion();
+}
+
+function renderQuestion() {
+  answered = false;
+  selectedIndices.clear();
+  const q = currentPool[currentIndex];
+
+  document.getElementById("categoryLabel").textContent = q.cat;
+  const typeTag = document.getElementById("typeTag");
+  if (q.multi) {
+    typeTag.textContent = "☑ Mehrfachauswahl (mehrere richtig)";
+    typeTag.className = "type-tag multi";
+  } else {
+    typeTag.textContent = "◉ Einzelauswahl (1 richtig)";
+    typeTag.className = "type-tag";
+  }
+
+  document.getElementById("questionText").textContent = q.q;
+  document.getElementById("counterText").textContent = `Frage ${currentIndex + 1} von ${currentPool.length}`;
+  document.getElementById("scoreBadge").textContent = `Punkte: ${score} / ${currentIndex}`;
+  document.getElementById("progressBar").style.width = `${(currentIndex / currentPool.length) * 100}%`;
+
+  const fb = document.getElementById("feedbackBox");
+  fb.className = "feedback";
+  fb.textContent = "";
+
+  const checkBtn = document.getElementById("checkBtn");
+  const nextBtn = document.getElementById("nextBtn");
+
+  if (q.multi) {
+    checkBtn.style.display = "inline-block";
+    checkBtn.disabled = true;
+    nextBtn.disabled = true;
+  } else {
+    checkBtn.style.display = "none";
+    nextBtn.disabled = true;
+  }
+  nextBtn.textContent = currentIndex === currentPool.length - 1 ? "Ergebnis anzeigen" : "Weiter →";
+
+  const container = document.getElementById("optionsContainer");
+  container.innerHTML = "";
+  const letters = ["A", "B", "C", "D"];
+
+  q.options.forEach((opt, idx) => {
+    const btn = document.createElement("button");
+    btn.className = "option-btn";
+    const symbol = q.multi ? "☐" : letters[idx];
+    btn.innerHTML = `<span class="marker">${symbol}</span><span>${opt}</span>`;
+    btn.onclick = () => handleOptionClick(idx, btn);
+    container.appendChild(btn);
+  });
+}
+
+function handleOptionClick(idx, btn) {
+  if (answered) return;
+  const q = currentPool[currentIndex];
+
+  if (!q.multi) {
+    selectedIndices.add(idx);
+    evaluateAnswer();
+  } else {
+    if (selectedIndices.has(idx)) {
+      selectedIndices.delete(idx);
+      btn.classList.remove("selected");
+      btn.querySelector(".marker").textContent = "☐";
+    } else {
+      selectedIndices.add(idx);
+      btn.classList.add("selected");
+      btn.querySelector(".marker").textContent = "☑";
+    }
+    document.getElementById("checkBtn").disabled = selectedIndices.size === 0;
+  }
+}
+
+function checkMultiAnswer() {
+  if (answered || selectedIndices.size === 0) return;
+  evaluateAnswer();
+}
+
+function evaluateAnswer() {
+  answered = true;
+  const q = currentPool[currentIndex];
+  const buttons = document.querySelectorAll(".option-btn");
+  buttons.forEach(b => b.disabled = true);
+  document.getElementById("checkBtn").disabled = true;
+
+  const correctSet = new Set(q.correct);
+  let isExactMatch = selectedIndices.size === correctSet.size && [...selectedIndices].every(i => correctSet.has(i));
+
+  buttons.forEach((btn, idx) => {
+    btn.classList.remove("selected");
+    const isCorrectOpt = correctSet.has(idx);
+    const isSelectedOpt = selectedIndices.has(idx);
+
+    if (isCorrectOpt) {
+      btn.classList.add("correct");
+      if (q.multi) btn.querySelector(".marker").textContent = "✓";
+    } else if (isSelectedOpt && !isCorrectOpt) {
+      btn.classList.add("wrong");
+      if (q.multi) btn.querySelector(".marker").textContent = "✕";
+    }
+  });
+
+  if (isExactMatch) {
+    score++;
+  } else {
+    wrongQuestions.push(q);
+  }
+
+  document.getElementById("scoreBadge").textContent = `Punkte: ${score} / ${currentIndex + 1}`;
+  const fb = document.getElementById("feedbackBox");
+  const statusText = isExactMatch
+    ? "✅ Vollständig richtig!"
+    : `❌ Nicht ganz (${q.correct.length} richtige Antwort${q.correct.length > 1 ? "en" : ""} waren gesucht).`;
+  fb.innerHTML = `<strong>${statusText}</strong> ${q.exp}`;
+  fb.classList.add("show");
+  document.getElementById("nextBtn").disabled = false;
+}
+
+function nextQuestion() {
+  if (currentIndex < currentPool.length - 1) {
+    currentIndex++;
+    renderQuestion();
+  } else {
+    showResults();
+  }
+}
+
+function showResults() {
+  document.getElementById("progressBar").style.width = "100%";
+  document.getElementById("quizArea").style.display = "none";
+  document.getElementById("resultBox").style.display = "block";
+
+  const pct = Math.round((score / currentPool.length) * 100);
+  document.getElementById("finalPercent").textContent = `${pct}%`;
+  document.getElementById("finalFraction").textContent = `${score} von ${currentPool.length} richtig`;
+
+  const retryWrongBtn = document.getElementById("retryWrongBtn");
+  if (wrongQuestions.length > 0) {
+    retryWrongBtn.style.display = "inline-block";
+    retryWrongBtn.textContent = `Falsche Fragen wiederholen (${wrongQuestions.length})`;
+  } else {
+    retryWrongBtn.style.display = "none";
+  }
+
+  let title = "Super gemacht!";
+  let text = "Du beherrschst alle Inhalte zu „Muskulatur & Peripheres Nervensystem“.";
+  if (pct < 50) {
+    title = "Guter Start!";
+    text = "Nutze die Themen-Filter oben oder wiederhole gezielt die falschen Fragen.";
+  } else if (pct < 85) {
+    title = "Schon sehr stark!";
+    text = "Die wichtigsten Grundlagen sitzen – gehe jetzt noch die restlichen Detailfragen durch.";
+  }
+  document.getElementById("resultTitle").textContent = title;
+  document.getElementById("resultText").textContent = text;
+}
+
+initFilters();
+restartQuiz(false);
+</script>
+</body>
+</html>
