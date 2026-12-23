@@ -1,0 +1,507 @@
+<!DOCTYPE html>
+<html lang="de">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Interaktives Quiz: Schultergürtel I</title>
+<style>
+  :root {
+    --bg: #f8fafc;
+    --card: #ffffff;
+    --text: #1e293b;
+    --muted: #64748b;
+    --primary: #2563eb;
+    --primary-hover: #1d4ed8;
+    --success-bg: #dcfce7;
+    --success-border: #22c55e;
+    --success-text: #15803d;
+    --error-bg: #fee2e2;
+    --error-border: #ef4444;
+    --error-text: #b91c1c;
+    --border: #e2e8f0;
+  }
+  * { box-sizing: border-box; font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif; }
+  body { background: var(--bg); color: var(--text); margin: 0; padding: 16px; display: flex; justify-content: center; }
+  .container { width: 100%; max-width: 780px; background: var(--card); border-radius: 16px; box-shadow: 0 4px 20px rgba(0,0,0,0.06); padding: 24px 28px; border: 1px solid var(--border); }
+  .header { display: flex; justify-content: space-between; align-items: center; margin-bottom: 16px; flex-wrap: wrap; gap: 8px; }
+  .title { font-size: 1.22rem; font-weight: 700; margin: 0; }
+  .badge { background: #eff6ff; color: var(--primary); padding: 4px 12px; border-radius: 999px; font-size: 0.85rem; font-weight: 600; }
+  .progress-wrap { width: 100%; height: 8px; background: var(--border); border-radius: 999px; overflow: hidden; margin-bottom: 20px; }
+  .progress-bar { height: 100%; background: var(--primary); width: 0%; transition: width 0.3s ease; }
+  .meta-row { display: flex; justify-content: space-between; align-items: center; margin-bottom: 8px; gap: 8px; flex-wrap: wrap; }
+  .category { font-size: 0.8rem; text-transform: uppercase; letter-spacing: 0.05em; color: var(--muted); font-weight: 600; }
+  .type-tag { font-size: 0.78rem; padding: 3px 10px; border-radius: 999px; font-weight: 600; background: #fef3c7; color: #b45309; }
+  .question { font-size: 1.12rem; font-weight: 600; line-height: 1.45; margin-bottom: 18px; }
+  .options { display: flex; flex-direction: column; gap: 10px; }
+  .option-btn {
+    text-align: left; background: #fff; border: 2px solid var(--border); border-radius: 12px;
+    padding: 13px 16px; font-size: 0.96rem; color: var(--text); cursor: pointer;
+    transition: all 0.15s ease; display: flex; align-items: center; gap: 12px;
+  }
+  .option-btn:hover:not(:disabled) { border-color: var(--primary); background: #f8faff; }
+  .option-btn.selected { border-color: var(--primary); background: #eff6ff; }
+  .option-btn:disabled { cursor: default; }
+  .option-btn.correct { background: var(--success-bg); border-color: var(--success-border); color: var(--success-text); font-weight: 600; }
+  .option-btn.wrong { background: var(--error-bg); border-color: var(--error-border); color: var(--error-text); }
+  .marker {
+    min-width: 28px; height: 28px; border-radius: 8px; background: #f1f5f9; border: 1.5px solid #cbd5e1;
+    display: flex; align-items: center; justify-content: center; font-weight: 700; font-size: 0.85rem; color: #334155;
+  }
+  .option-btn.selected .marker { background: var(--primary); border-color: var(--primary); color: #fff; }
+  .option-btn.correct .marker { background: var(--success-border); border-color: var(--success-border); color: #fff; }
+  .option-btn.wrong .marker { background: var(--error-border); border-color: var(--error-border); color: #fff; }
+  .feedback {
+    margin-top: 18px; padding: 14px 16px; border-radius: 12px; font-size: 0.94rem; line-height: 1.45;
+    display: none; background: #f1f5f9; border-left: 4px solid var(--primary);
+  }
+  .feedback.show { display: block; }
+  .controls { display: flex; justify-content: space-between; align-items: center; margin-top: 22px; gap: 12px; flex-wrap: wrap; }
+  .btn {
+    background: var(--primary); color: #fff; border: none; border-radius: 10px; padding: 11px 20px;
+    font-size: 0.95rem; font-weight: 600; cursor: pointer; transition: background 0.15s;
+  }
+  .btn:hover:not(:disabled) { background: var(--primary-hover); }
+  .btn:disabled { opacity: 0.4; cursor: not-allowed; }
+  .btn-secondary { background: #e2e8f0; color: var(--text); }
+  .btn-secondary:hover:not(:disabled) { background: #cbd5e1; }
+  .btn-check { background: #0f172a; }
+  .btn-check:hover:not(:disabled) { background: #334155; }
+  .result-box { text-align: center; padding: 20px 10px; display: none; }
+  .score-circle {
+    width: 115px; height: 115px; border-radius: 50%; background: #eff6ff; border: 4px solid var(--primary);
+    display: flex; flex-direction: column; align-items: center; justify-content: center; margin: 0 auto 16px;
+  }
+  .score-num { font-size: 1.65rem; font-weight: 800; color: var(--primary); }
+  .score-sub { font-size: 0.8rem; color: var(--muted); }
+  .filter-bar { display: flex; gap: 6px; margin-bottom: 16px; flex-wrap: wrap; }
+  .chip {
+    padding: 5px 10px; border-radius: 999px; border: 1px solid var(--border); background: #fff;
+    font-size: 0.78rem; cursor: pointer; color: var(--muted); font-weight: 500;
+  }
+  .chip.active { background: var(--primary); color: #fff; border-color: var(--primary); }
+</style>
+</head>
+<body>
+<div class="container">
+  <div class="header">
+    <h1 class="title">🦴 Klausur-Quiz: Schultergürtel I</h1>
+    <span class="badge" id="scoreBadge">Punkte: 0 / 0</span>
+  </div>
+
+  <div class="filter-bar" id="filterBar"></div>
+  <div class="progress-wrap"><div class="progress-bar" id="progressBar"></div></div>
+
+  <div id="quizArea">
+    <div class="meta-row">
+      <span class="category" id="categoryLabel">Kategorie</span>
+      <span class="type-tag">☑ 1–3 Antworten richtig</span>
+    </div>
+    <div class="question" id="questionText">Frage lädt...</div>
+    <div class="options" id="optionsContainer"></div>
+    <div class="feedback" id="feedbackBox"></div>
+    <div class="controls">
+      <span id="counterText" style="font-size: 0.9rem; color: var(--muted);">Frage 1 von 14</span>
+      <div style="display:flex; gap:8px; flex-wrap:wrap;">
+        <button class="btn btn-secondary" onclick="restartQuiz(false)">Neu mischen</button>
+        <button class="btn btn-check" id="checkBtn" onclick="checkAnswer()" disabled>Antwort prüfen</button>
+        <button class="btn" id="nextBtn" onclick="nextQuestion()" disabled>Weiter →</button>
+      </div>
+    </div>
+  </div>
+
+  <div class="result-box" id="resultBox">
+    <div class="score-circle">
+      <div class="score-num" id="finalPercent">0%</div>
+      <div class="score-sub" id="finalFraction">0 / 0</div>
+    </div>
+    <h2 id="resultTitle" style="margin: 0 0 8px;">Geschafft!</h2>
+    <p id="resultText" style="color: var(--muted); margin-bottom: 22px;"></p>
+    <div style="display:flex; gap:10px; justify-content:center; flex-wrap:wrap;">
+      <button class="btn btn-secondary" id="retryWrongBtn" onclick="restartQuiz(true)" style="display:none;">Nur falsche wiederholen</button>
+      <button class="btn" onclick="restartQuiz(false)">Komplettes Quiz neu starten</button>
+    </div>
+  </div>
+</div>
+
+<script>
+const allQuestions = [
+  // 1. Schulterkomplex: Die 5 Teilgelenke (1-3 richtig)
+  {
+    cat: "1. Schulterkomplex",
+    q: "Welche der folgenden Teilgelenke des Schulterkomplexes sind echte (anatomische) Gelenke mit Gelenkhöhle?",
+    options: [
+      "Art. glenohumeralis (Schultergelenk im engeren Sinn)",
+      "Subakromiales Nebengelenk",
+      "Art. acromioclavicularis (AC-Gelenk)",
+      "Art. sternoclavicularis (SC-Gelenk)"
+    ],
+    correct: [0, 2, 3],
+    exp: "Art. glenohumeralis, AC-Gelenk und SC-Gelenk sind echte anatomische Gelenke mit Gelenkhöhle. Nur das subakromiale Nebengelenk und das scapulo-thorakale Gleitlager sind physiologische Nebengelenke ohne Gelenkhöhle."
+  },
+  {
+    cat: "1. Schulterkomplex",
+    q: "Welche Aussage(n) zu den Nebengelenken des Schulterkomplexes treffen zu?",
+    options: [
+      "Das subakromiale Nebengelenk und das scapulo-thorakale Gleitlager haben keine Gelenkhöhle.",
+      "Die Art. sternoclavicularis gehört zu den physiologischen Nebengelenken.",
+      "Das scapulo-thorakale Gelenk ist rein anatomisch definiert und nicht funktionell.",
+      "Die Art. acromioclavicularis hat wie die beiden Nebengelenke keinen Gelenkspalt."
+    ],
+    correct: [0],
+    exp: "Nur das subakromiale Nebengelenk (Nr. 2) und das scapulo-thorakale Gleitlager (Nr. 4) sind physiologische Nebengelenke ohne Gelenkhöhle."
+  },
+
+  // 2. Knochen und ihre Strukturen
+  {
+    cat: "2. Knochenstrukturen",
+    q: "Welche Strukturen befinden sich am proximalen Humerus?",
+    options: [
+      "Tuberculum majus (lateral)",
+      "Tuberculum minus (medial)",
+      "Sulcus intertubercularis (Furche für die lange Bizepssehne)",
+      "Cavitas glenoidalis"
+    ],
+    correct: [0, 1, 2],
+    exp: "Am proximalen Humerus liegen Caput humeri, Tuberculum majus (lateral), Tuberculum minus (medial) und dazwischen der Sulcus intertubercularis. Die Cavitas glenoidalis gehört zur Scapula."
+  },
+  {
+    cat: "2. Knochenstrukturen",
+    q: "Welche Aussage(n) zur Scapula (Schulterblatt) sind korrekt?",
+    options: [
+      "Die Spina scapulae (Schulterblattgräte) trennt Fossa supraspinata und Fossa infraspinata.",
+      "Der Proc. coracoideus wird als Rabenschnabelfortsatz bezeichnet und dient als Muskel- und Bandansatz.",
+      "Die Fossa costalis liegt auf der dorsalen (hinteren) Fläche der Scapula.",
+      "Die Margo lateralis bezeichnet den inneren, zur Wirbelsäule gerichteten Rand."
+    ],
+    correct: [0, 1],
+    exp: "Die Fossa costalis ist die rippenseitige (ventrale) Fläche, und die Margo lateralis ist der äußere Rand (Margo medialis ist innen)."
+  },
+  {
+    cat: "2. Knochenstrukturen",
+    q: "Welche Bezeichnung(en) gehören zur Clavicula (Schlüsselbein)?",
+    options: [
+      "Extremitas articularis sternalis (Ende zum Brustbein hin)",
+      "Extremitas articularis acromialis (Ende zum Acromion hin)",
+      "Corpus claviculae (S-förmig geschwungener Schaft)",
+      "Recessus axillaris"
+    ],
+    correct: [0, 1, 2],
+    exp: "Zur Clavicula gehören Extremitas sternalis, Extremitas acromialis und Corpus claviculae. Der Recessus axillaris ist die untere Kapselaussackung des Schultergelenks."
+  },
+
+  // 3. Schultergelenk: Aufbau & Bänder
+  {
+    cat: "3. Aufbau & Bänder",
+    q: "Welche Strukturen gehören zum Aufbau des Schultergelenks (Art. glenohumeralis) und seiner direkten Umgebung?",
+    options: [
+      "Labrum glenoidale (Gelenklippe zur Vergrößerung der Pfanne)",
+      "Recessus axillaris (Kapselaussackung nach unten / Achselbucht)",
+      "Vagina synovialis intertubercularis (Sehnenscheide der langen Bizepssehne)",
+      "Lig. trapezoideum als Gelenkknorpel der Cavitas glenoidalis"
+    ],
+    correct: [0, 1, 2],
+    exp: "Labrum glenoidale, Recessus axillaris und Vagina synovialis intertubercularis gehören dazu. Das Lig. trapezoideum ist ein Band zwischen Proc. coracoideus und Clavicula."
+  },
+  {
+    cat: "3. Aufbau & Bänder",
+    q: "Welche der genannten Bänder sind die direkten Kapselbänder des Schultergelenks (Art. glenohumeralis)?",
+    options: [
+      "Lig. coracohumerale",
+      "Ligg. glenohumeralia",
+      "Lig. acromioclaviculare",
+      "Lig. conoideum"
+    ],
+    correct: [0, 1],
+    exp: "Die Kapselbänder, die direkt die Gelenkkapsel des Schultergelenks stützen, sind das Lig. coracohumerale und die Ligg. glenohumeralia."
+  },
+  {
+    cat: "3. Aufbau & Bänder",
+    q: "Aus welchen zwei Anteilen besteht das Lig. coracoclaviculare (wichtig bei der Schultereckgelenksprengung nach Tossy I–III / Rockwood I–VI)?",
+    options: [
+      "Lig. conoideum (hinterer, kegelförmiger Anteil)",
+      "Lig. trapezoideum (vorderer, trapezförmiger Anteil)",
+      "Lig. coracoacromiale",
+      "Lig. coracohumerale"
+    ],
+    correct: [0, 1],
+    exp: "Das Lig. coracoclaviculare setzt sich aus dem Lig. conoideum (hinten) und dem Lig. trapezoideum (vorne) zusammen."
+  },
+
+  // 4. Subakromiales Nebengelenk & Impingement
+  {
+    cat: "4. Subakromialraum",
+    q: "Aus welchen drei Strukturen wird das Schulterdach gebildet?",
+    options: [
+      "Acromion",
+      "Proc. coracoideus",
+      "Lig. coracoacromiale",
+      "Caput humeri"
+    ],
+    correct: [0, 1, 2],
+    exp: "Das Schulterdach besteht aus Acromion, Proc. coracoideus und dem dazwischen liegenden Lig. coracoacromiale."
+  },
+  {
+    cat: "4. Subakromialraum",
+    q: "Welche Strukturen liegen im subakromialen Raum und werden beim Impingementsyndrom klassischerweise gereizt/eingeklemmt?",
+    options: [
+      "Bursa subacromialis / subdeltoidea",
+      "Sehne des M. supraspinatus",
+      "Kranialer Anteil der Sehne des M. infraspinatus & Sehne des langen Bizepskopfes",
+      "Sehne des M. triceps brachii (Caput longum)"
+    ],
+    correct: [0, 1, 2],
+    exp: "Bursa subacromialis/subdeltoidea, Supraspinatussehne, kranialer Infraspinatusanteil und die lange Bizepssehne verlaufen im Subakromialraum und sind beim Impingement irritierbar."
+  },
+  {
+    cat: "4. Subakromialraum",
+    q: "Was charakterisiert den „schmerzhaften Bogen“ beim Impingementsyndrom?",
+    options: [
+      "Schmerz bei Abduktion zwischen 60° und 120°",
+      "Schmerz tritt ausschließlich zwischen 0° und 30° Abduktion auf",
+      "Einklemmung u. a. von Bursa subacromialis und Ansatzsehne des M. supraspinatus unter dem Acromion",
+      "Schmerz entsteht nur durch eine Luxation des SC-Gelenks"
+    ],
+    correct: [0, 2],
+    exp: "Der schmerzhafte Bogen tritt klassischerweise bei Abduktion zwischen 60° und 120° auf, wenn Bursa und Supraspinatussehne unter dem Acromion eingeklemmt werden."
+  },
+
+  // 5. Bewegungsausmaß (ROM) & Phasen der Flexion
+  {
+    cat: "5. ROM & Phasen",
+    q: "Welche Bewegungsausmaße nach der Neutral-Null-Methode entsprechen den Angaben der Vorlesung?",
+    options: [
+      "Extension | Flexion (Retro-/Anteversion): 30° | 0° | 90°",
+      "Elevation (Anheben über die Horizontale): 40° | 0° | 150–170°",
+      "Außenrotation | Innenrotation (Arm hängt): 60° | 0° | 70° (90°)",
+      "Abduktion | Adduktion (reine Schultergelenksbewegung): 180° | 0° | 90°"
+    ],
+    correct: [0, 1, 2],
+    exp: "Die reine Abduktion | Adduktion liegt bei 90° | 0° | 15° (mit Schulterblatt/Schlüsselbein insgesamt 160–180° | 0° | 20–40°)."
+  },
+  {
+    cat: "5. ROM & Phasen",
+    q: "Welche Zuordnung zu den drei sich überlappenden Phasen der Flexion ist korrekt?",
+    options: [
+      "Phase 1 (0°–50/60°): Art. glenohumeralis (+ Scapula im scapulo-thorakalen Gleitlager)",
+      "Phase 2 (50/60°–120°): Mitbewegung von Scapula und Clavicula (+ Extension der homolateralen BWS)",
+      "Phase 3 (ab 100°–170°): Rotation der gesamten Wirbelsäule bei einarmiger Bewegung (150° bis 170°)",
+      "Die Phasen sind streng getrennt ohne Überlappung."
+    ],
+    correct: [0, 1, 2],
+    exp: "Alle drei Phasenbeschreibungen stimmen. Wichtig: Phase 2 (bis 120°) und Phase 3 (ab 100°) überlappen sich bewusst."
+  },
+
+  // 6. Rotatorenmanschette
+  {
+    cat: "6. Rotatorenmanschette",
+    q: "Welche Aussagen zu den vier Muskeln der Rotatorenmanschette (Kapselspanner) treffen zu?",
+    options: [
+      "M. supraspinatus („über der Gräte“): Zentrierung, Abduktion, Außenrotation",
+      "M. infraspinatus („unter der Gräte“) und M. teres minor: beide Außenrotation",
+      "M. subscapularis („unter dem Schulterblatt“): einziger vorderer Muskel, Innenrotation",
+      "M. deltoideus gehört zu den vier Muskeln der Rotatorenmanschette."
+    ],
+    correct: [0, 1, 2],
+    exp: "Die Rotatorenmanschette besteht aus M. supraspinatus, M. infraspinatus, M. teres minor und M. subscapularis (drei hinten/oben, einer vorne)."
+  }
+];
+
+let activeCategory = "Alle";
+let currentPool = [];
+let currentIndex = 0;
+let score = 0;
+let wrongQuestions = [];
+let answered = false;
+let selectedIndices = new Set();
+
+function initFilters() {
+  const cats = ["Alle", ...new Set(allQuestions.map(q => q.cat))];
+  const bar = document.getElementById("filterBar");
+  bar.innerHTML = "";
+  cats.forEach(c => {
+    const btn = document.createElement("button");
+    btn.className = "chip" + (c === activeCategory ? " active" : "");
+    btn.textContent = c;
+    btn.onclick = () => {
+      activeCategory = c;
+      initFilters();
+      restartQuiz(false);
+    };
+    bar.appendChild(btn);
+  });
+}
+
+function shuffle(arr) {
+  const copy = [...arr];
+  for (let i = copy.length - 1; i > 0; i--) {
+    const j = Math.floor(Math.random() * (i + 1));
+    [copy[i], copy[j]] = [copy[j], copy[i]];
+  }
+  return copy;
+}
+
+function prepareQuestionData(q) {
+  // Jede Antwortoption wird mit ihrem Wahrheitswert verknüpft und zufällig gemischt,
+  // damit man an der Reihenfolge nie erkennen kann, welche Optionen richtig sind.
+  const indexed = q.options.map((text, idx) => ({
+    text,
+    isCorrect: q.correct.includes(idx)
+  }));
+  const shuffledOpts = shuffle(indexed);
+  return {
+    cat: q.cat,
+    q: q.q,
+    options: shuffledOpts.map(o => o.text),
+    correct: shuffledOpts.map((o, i) => o.isCorrect ? i : -1).filter(i => i !== -1),
+    exp: q.exp
+  };
+}
+
+function restartQuiz(onlyWrong) {
+  let sourcePool;
+  if (onlyWrong && wrongQuestions.length > 0) {
+    sourcePool = wrongQuestions;
+  } else {
+    sourcePool = activeCategory === "Alle" ? allQuestions : allQuestions.filter(q => q.cat === activeCategory);
+  }
+  currentPool = shuffle(sourcePool).map(prepareQuestionData);
+  currentIndex = 0;
+  score = 0;
+  wrongQuestions = [];
+  document.getElementById("quizArea").style.display = "block";
+  document.getElementById("resultBox").style.display = "none";
+  renderQuestion();
+}
+
+function renderQuestion() {
+  answered = false;
+  selectedIndices.clear();
+  const q = currentPool[currentIndex];
+
+  document.getElementById("categoryLabel").textContent = q.cat;
+  document.getElementById("questionText").textContent = q.q;
+  document.getElementById("counterText").textContent = `Frage ${currentIndex + 1} von ${currentPool.length}`;
+  document.getElementById("scoreBadge").textContent = `Punkte: ${score} / ${currentIndex}`;
+  document.getElementById("progressBar").style.width = `${(currentIndex / currentPool.length) * 100}%`;
+
+  const fb = document.getElementById("feedbackBox");
+  fb.className = "feedback";
+  fb.textContent = "";
+
+  const checkBtn = document.getElementById("checkBtn");
+  const nextBtn = document.getElementById("nextBtn");
+  checkBtn.disabled = true;
+  nextBtn.disabled = true;
+  nextBtn.textContent = currentIndex === currentPool.length - 1 ? "Ergebnis anzeigen" : "Weiter →";
+
+  const container = document.getElementById("optionsContainer");
+  container.innerHTML = "";
+
+  q.options.forEach((opt, idx) => {
+    const btn = document.createElement("button");
+    btn.className = "option-btn";
+    btn.innerHTML = `<span class="marker">☐</span><span>${opt}</span>`;
+    btn.onclick = () => handleOptionClick(idx, btn);
+    container.appendChild(btn);
+  });
+}
+
+function handleOptionClick(idx, btn) {
+  if (answered) return;
+  if (selectedIndices.has(idx)) {
+    selectedIndices.delete(idx);
+    btn.classList.remove("selected");
+    btn.querySelector(".marker").textContent = "☐";
+  } else {
+    selectedIndices.add(idx);
+    btn.classList.add("selected");
+    btn.querySelector(".marker").textContent = "☑";
+  }
+  document.getElementById("checkBtn").disabled = selectedIndices.size === 0;
+}
+
+function checkAnswer() {
+  if (answered || selectedIndices.size === 0) return;
+  answered = true;
+  const q = currentPool[currentIndex];
+  const buttons = document.querySelectorAll(".option-btn");
+  buttons.forEach(b => b.disabled = true);
+  document.getElementById("checkBtn").disabled = true;
+
+  const correctSet = new Set(q.correct);
+  const isExactMatch = selectedIndices.size === correctSet.size && [...selectedIndices].every(i => correctSet.has(i));
+
+  buttons.forEach((btn, idx) => {
+    btn.classList.remove("selected");
+    const isCorrectOpt = correctSet.has(idx);
+    const isSelectedOpt = selectedIndices.has(idx);
+
+    if (isCorrectOpt) {
+      btn.classList.add("correct");
+      btn.querySelector(".marker").textContent = "✓";
+    } else if (isSelectedOpt && !isCorrectOpt) {
+      btn.classList.add("wrong");
+      btn.querySelector(".marker").textContent = "✕";
+    }
+  });
+
+  if (isExactMatch) {
+    score++;
+  } else {
+    wrongQuestions.push(q);
+  }
+
+  document.getElementById("scoreBadge").textContent = `Punkte: ${score} / ${currentIndex + 1}`;
+  const fb = document.getElementById("feedbackBox");
+  const statusText = isExactMatch
+    ? "✅ Vollständig richtig!"
+    : `❌ Nicht ganz (${q.correct.length} richtige Antwort${q.correct.length > 1 ? "en" : ""} waren gesucht).`;
+  fb.innerHTML = `<strong>${statusText}</strong> ${q.exp}`;
+  fb.classList.add("show");
+  document.getElementById("nextBtn").disabled = false;
+}
+
+function nextQuestion() {
+  if (currentIndex < currentPool.length - 1) {
+    currentIndex++;
+    renderQuestion();
+  } else {
+    showResults();
+  }
+}
+
+function showResults() {
+  document.getElementById("progressBar").style.width = "100%";
+  document.getElementById("quizArea").style.display = "none";
+  document.getElementById("resultBox").style.display = "block";
+
+  const pct = Math.round((score / currentPool.length) * 100);
+  document.getElementById("finalPercent").textContent = `${pct}%`;
+  document.getElementById("finalFraction").textContent = `${score} von ${currentPool.length} richtig`;
+
+  const retryWrongBtn = document.getElementById("retryWrongBtn");
+  if (wrongQuestions.length > 0) {
+    retryWrongBtn.style.display = "inline-block";
+    retryWrongBtn.textContent = `Falsche Fragen wiederholen (${wrongQuestions.length})`;
+  } else {
+    retryWrongBtn.style.display = "none";
+  }
+
+  let title = "Super gemacht!";
+  let text = "Du beherrschst alle Inhalte zu „Schultergürtel I“.";
+  if (pct < 50) {
+    title = "Guter Start!";
+    text = "Nutze die Themen-Filter oben oder wiederhole gezielt die falschen Fragen.";
+  } else if (pct < 85) {
+    title = "Schon sehr stark!";
+    text = "Die wichtigsten Grundlagen sitzen – gehe jetzt noch die restlichen Detailfragen durch.";
+  }
+  document.getElementById("resultTitle").textContent = title;
+  document.getElementById("resultText").textContent = text;
+}
+
+initFilters();
+restartQuiz(false);
+</script>
+</body>
+</html>
