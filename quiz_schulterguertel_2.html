@@ -58,4 +58,268 @@
   .controls { display: flex; justify-content: space-between; align-items: center; margin-top: 22px; gap: 12px; flex-wrap: wrap; }
   .btn {
     background: var(--primary); color: #fff; border: none; border-radius: 10px; padding: 11px 20px;
-    font-size: 0.95rem; font-weight: 600; cursor: pointer; transition
+    font-size: 0.95rem; font-weight: 600; cursor: pointer; transition: background 0.15s;
+  }
+  .btn:hover:not(:disabled) { background: var(--primary-hover); }
+  .btn:disabled { opacity: 0.4; cursor: not-allowed; }
+  .btn-secondary { background: #e2e8f0; color: var(--text); }
+  .btn-secondary:hover:not(:disabled) { background: #cbd5e1; }
+  .btn-check { background: #0f172a; }
+  .btn-check:hover:not(:disabled) { background: #334155; }
+  .result-box { text-align: center; padding: 20px 10px; display: none; }
+  .score-circle {
+    width: 115px; height: 115px; border-radius: 50%; background: #eff6ff; border: 4px solid var(--primary);
+    display: flex; flex-direction: column; align-items: center; justify-content: center; margin: 0 auto 16px;
+  }
+  .score-num { font-size: 1.65rem; font-weight: 800; color: var(--primary); }
+  .score-sub { font-size: 0.8rem; color: var(--muted); }
+  .filter-bar { display: flex; gap: 6px; margin-bottom: 16px; flex-wrap: wrap; }
+  .chip {
+    padding: 5px 10px; border-radius: 999px; border: 1px solid var(--border); background: #fff;
+    font-size: 0.78rem; cursor: pointer; color: var(--muted); font-weight: 500;
+  }
+  .chip.active { background: var(--primary); color: #fff; border-color: var(--primary); }
+</style>
+</head>
+<body>
+<div class="container">
+  <div class="header">
+    <h1 class="title">💪 Schultergürtel II</h1>
+    <span class="badge" id="scoreBadge">Punkte: 0 / 0</span>
+  </div>
+
+  <div class="filter-bar" id="filterBar"></div>
+  <div class="progress-wrap"><div class="progress-bar" id="progressBar"></div></div>
+
+  <div id="quizArea">
+    <div class="meta-row">
+      <span class="category" id="categoryLabel">Kategorie</span>
+      <span class="type-tag">☑ 1–3 Antworten richtig</span>
+    </div>
+    <div class="question" id="questionText">Frage lädt...</div>
+    <div class="options" id="optionsContainer"></div>
+    <div class="feedback" id="feedbackBox"></div>
+    <div class="controls">
+      <span id="counterText" style="font-size: 0.9rem; color: var(--muted);">Frage 1 von X</span>
+      <div style="display:flex; gap:8px; flex-wrap:wrap;">
+        <button class="btn btn-secondary" onclick="restartQuiz(false)">Neu mischen</button>
+        <button class="btn btn-check" id="checkBtn" onclick="checkAnswer()" disabled>Antwort prüfen</button>
+        <button class="btn" id="nextBtn" onclick="nextQuestion()" disabled>Weiter →</button>
+      </div>
+    </div>
+  </div>
+
+  <div class="result-box" id="resultBox">
+    <div class="score-circle">
+      <div class="score-num" id="finalPercent">0%</div>
+      <div class="score-sub" id="finalFraction">0 / 0</div>
+    </div>
+    <h2 id="resultTitle" style="margin: 0 0 8px;">Geschafft!</h2>
+    <p id="resultText" style="color: var(--muted); margin-bottom: 22px;"></p>
+    <div style="display:flex; gap:10px; justify-content:center; flex-wrap:wrap;">
+      <button class="btn btn-secondary" id="retryWrongBtn" onclick="restartQuiz(true)" style="display:none;">Nur falsche wiederholen</button>
+      <button class="btn" onclick="restartQuiz(false)">Komplettes Quiz neu starten</button>
+    </div>
+  </div>
+</div>
+
+<script>
+const allQuestions = [{"cat": "1. Ordnungssystem", "q": "Welche Bedeutung haben die Kürzel auf den Muskelfolien zu Schultergürtel II?", "options": ["(S-H): Muskel zieht von der Scapula zum Humerus", "(T-H): Muskel zieht vom Thorax zum Humerus", "(T-S): Muskel zieht vom Thorax zur Scapula", "(C-H): Muskel zieht vom Calcaneus zum Humerus"], "correct": [0, 1, 2], "exp": "S = Scapula, C = Clavicula, T = Thorax, H = Humerus. Bewegt ein Muskel den Humerus, liegt der Ansatz an H."}, {"cat": "2. Kapselspanner", "q": "Welche Aussagen zur Rotatorenmanschette treffen laut Zusammenfassung zu?", "options": ["Alle vier Muskeln spannen die Gelenkkapsel.", "Der M. supraspinatus ist laut Take-home-Folie der Hauptfunktionsträger im Schultergelenk.", "Nur der M. subscapularis ist ein Innenrotator der Rotatorenmanschette.", "M. teres minor ist ein Innenrotator."], "correct": [0, 1, 2], "exp": "M. infraspinatus und M. teres minor sind Außenrotatoren, M. subscapularis ist Innenrotator; M. supraspinatus zentriert und abduziert."}, {"cat": "3. Rotation", "q": "Welche Muskeln gehören zu den Innenrotatoren des Schultergelenks?", "options": ["M. subscapularis", "M. pectoralis major", "M. latissimus dorsi", "M. infraspinatus"], "correct": [0, 1, 2], "exp": "M. subscapularis, M. pectoralis major, M. latissimus dorsi und M. teres major rotieren nach innen. M. infraspinatus rotiert nach außen."}, {"cat": "4. Ante- & Retroversion", "q": "Welche Zuordnungen für Anteversion und Retroversion sind korrekt?", "options": ["M. pectoralis major (p.c. / p.sc.) und M. coracobrachialis unterstützen die Anteversion.", "M. latissimus dorsi und M. teres major wirken retrovertierend.", "M. biceps brachii wirkt über zwei Gelenke (Schulter und Ellenbogen).", "M. triceps brachii (Caput longum) wirkt ausschließlich antevertierend."], "correct": [0, 1, 2], "exp": "M. triceps brachii (Caput longum) gehört zur Retroversion; M. biceps brachii ist multisegmental."}, {"cat": "5. Abduktion & M. deltoideus", "q": "Welche Aussagen zu Multifunktionalität und Umkehrfunktion des M. deltoideus sind richtig?", "options": ["Hauptabduktor ist die Pars acromialis.", "Ab ca. 60° Abduktion kehrt sich die Funktion von Pars clavicularis und Pars spinalis um und sie wirken ebenfalls als Abduktoren.", "Alle drei Anteile setzen an der Tuberositas deltoidea des Humerus an.", "Unter 60° ist die Pars spinalis bereits ein reiner Abduktor."], "correct": [0, 1, 2], "exp": "Unter ca. 60° wirken Pars clavicularis und spinalis eher adduzierend/rotierend, ab ca. 60° unterstützen sie die Abduktion."}, {"cat": "6. Scapula-Muskeln", "q": "Welche Funktionen hat der M. serratus anterior?", "options": ["Verschiebung der Scapula nach lateral-ventral (Abduktion)", "Pars inferior dreht die Scapula und schwenkt den Angulus inferior für die Elevation über 90°", "Rippenhebung bei fixiertem Schultergürtel (Atemhilfsmuskel)", "Adduktion der Scapula zur Wirbelsäule wie die Mm. rhomboidei"], "correct": [0, 1, 2], "exp": "Die Mm. rhomboidei adduzieren und pressen die Scapula an den Thorax; der M. serratus anterior zieht sie nach lateral-ventral."}, {"cat": "6. Scapula-Muskeln", "q": "Welche Aussagen zu M. trapezius und Mm. rhomboidei treffen zu?", "options": ["Der M. trapezius gliedert sich in Pars descendens, transversa und ascendens.", "Mm. rhomboidei minor und major pressen die Scapula an den Thorax und adduzieren sie.", "Der M. trapezius ist ein reiner Humerusmuskel ohne Ansatz am Schultergürtel.", "Mm. rhomboidei entspringen an der Clavicula."], "correct": [0, 1], "exp": "Trapezius und Rhomboidei sind Scapula-Muskeln (Ursprung an Schädel/Wirbelsäule, Ansatz an Schultergürtel/Scapula)."}, {"cat": "7. Punctum fixum / mobile", "q": "Welche Aussagen zu Atemhilfsmuskeln und Punctum fixum/mobile sind korrekt?", "options": ["Punctum fixum = feststehender Punkt, Punctum mobile = bewegter Punkt.", "Beim Abstützen auf den Knien nach Belastung ist der Schultergürtel fixiert.", "Bei fixiertem Schultergürtel können u. a. M. pectoralis major, M. latissimus dorsi und M. serratus anterior den Brustkorb heben.", "Das Punctum fixum liegt bei einem Muskel anatomisch unveränderlich fest."], "correct": [0, 1, 2], "exp": "Welcher Punkt fix ist, hängt von der Bewegung ab (Umkehr/Wechsel von Punctum fixum und mobile)."}];
+
+let activeCategory = "Alle";
+let currentPool = [];
+let currentIndex = 0;
+let score = 0;
+let wrongQuestions = [];
+let answered = false;
+let selectedIndices = new Set();
+
+function initFilters() {
+  const cats = ["Alle", ...new Set(allQuestions.map(q => q.cat))];
+  const bar = document.getElementById("filterBar");
+  bar.innerHTML = "";
+  cats.forEach(c => {
+    const btn = document.createElement("button");
+    btn.className = "chip" + (c === activeCategory ? " active" : "");
+    btn.textContent = c;
+    btn.onclick = () => {
+      activeCategory = c;
+      initFilters();
+      restartQuiz(false);
+    };
+    bar.appendChild(btn);
+  });
+}
+
+function shuffle(arr) {
+  const copy = [...arr];
+  for (let i = copy.length - 1; i > 0; i--) {
+    const j = Math.floor(Math.random() * (i + 1));
+    [copy[i], copy[j]] = [copy[j], copy[i]];
+  }
+  return copy;
+}
+
+function prepareQuestionData(q) {
+  const indexed = q.options.map((text, idx) => ({
+    text,
+    isCorrect: q.correct.includes(idx)
+  }));
+  const shuffledOpts = shuffle(indexed);
+  return {
+    cat: q.cat,
+    q: q.q,
+    options: shuffledOpts.map(o => o.text),
+    correct: shuffledOpts.map((o, i) => o.isCorrect ? i : -1).filter(i => i !== -1),
+    exp: q.exp
+  };
+}
+
+function restartQuiz(onlyWrong) {
+  let sourcePool;
+  if (onlyWrong && wrongQuestions.length > 0) {
+    sourcePool = wrongQuestions;
+  } else {
+    sourcePool = activeCategory === "Alle" ? allQuestions : allQuestions.filter(q => q.cat === activeCategory);
+  }
+  currentPool = shuffle(sourcePool).map(prepareQuestionData);
+  currentIndex = 0;
+  score = 0;
+  wrongQuestions = [];
+  document.getElementById("quizArea").style.display = "block";
+  document.getElementById("resultBox").style.display = "none";
+  renderQuestion();
+}
+
+function renderQuestion() {
+  answered = false;
+  selectedIndices.clear();
+  const q = currentPool[currentIndex];
+
+  document.getElementById("categoryLabel").textContent = q.cat;
+  document.getElementById("questionText").textContent = q.q;
+  document.getElementById("counterText").textContent = `Frage ${currentIndex + 1} von ${currentPool.length}`;
+  document.getElementById("scoreBadge").textContent = `Punkte: ${score} / ${currentIndex}`;
+  document.getElementById("progressBar").style.width = `${(currentIndex / currentPool.length) * 100}%`;
+
+  const fb = document.getElementById("feedbackBox");
+  fb.className = "feedback";
+  fb.textContent = "";
+
+  const checkBtn = document.getElementById("checkBtn");
+  const nextBtn = document.getElementById("nextBtn");
+  checkBtn.disabled = true;
+  nextBtn.disabled = true;
+  nextBtn.textContent = currentIndex === currentPool.length - 1 ? "Ergebnis anzeigen" : "Weiter →";
+
+  const container = document.getElementById("optionsContainer");
+  container.innerHTML = "";
+
+  q.options.forEach((opt, idx) => {
+    const btn = document.createElement("button");
+    btn.className = "option-btn";
+    btn.innerHTML = `<span class="marker">☐</span><span>${opt}</span>`;
+    btn.onclick = () => handleOptionClick(idx, btn);
+    container.appendChild(btn);
+  });
+}
+
+function handleOptionClick(idx, btn) {
+  if (answered) return;
+  if (selectedIndices.has(idx)) {
+    selectedIndices.delete(idx);
+    btn.classList.remove("selected");
+    btn.querySelector(".marker").textContent = "☐";
+  } else {
+    selectedIndices.add(idx);
+    btn.classList.add("selected");
+    btn.querySelector(".marker").textContent = "☑";
+  }
+  document.getElementById("checkBtn").disabled = selectedIndices.size === 0;
+}
+
+function checkAnswer() {
+  if (answered || selectedIndices.size === 0) return;
+  answered = true;
+  const q = currentPool[currentIndex];
+  const buttons = document.querySelectorAll(".option-btn");
+  buttons.forEach(b => b.disabled = true);
+  document.getElementById("checkBtn").disabled = true;
+
+  const correctSet = new Set(q.correct);
+  const isExactMatch = selectedIndices.size === correctSet.size && [...selectedIndices].every(i => correctSet.has(i));
+
+  buttons.forEach((btn, idx) => {
+    btn.classList.remove("selected");
+    const isCorrectOpt = correctSet.has(idx);
+    const isSelectedOpt = selectedIndices.has(idx);
+
+    if (isCorrectOpt) {
+      btn.classList.add("correct");
+      btn.querySelector(".marker").textContent = "✓";
+    } else if (isSelectedOpt && !isCorrectOpt) {
+      btn.classList.add("wrong");
+      btn.querySelector(".marker").textContent = "✕";
+    }
+  });
+
+  if (isExactMatch) {
+    score++;
+  } else {
+    wrongQuestions.push(q);
+  }
+
+  document.getElementById("scoreBadge").textContent = `Punkte: ${score} / ${currentIndex + 1}`;
+  const fb = document.getElementById("feedbackBox");
+  const statusText = isExactMatch
+    ? "✅ Vollständig richtig!"
+    : `❌ Nicht ganz (${q.correct.length} richtige Antwort${q.correct.length > 1 ? "en" : ""} waren gesucht).`;
+  fb.innerHTML = `<strong>${statusText}</strong> ${q.exp}`;
+  fb.classList.add("show");
+  document.getElementById("nextBtn").disabled = false;
+}
+
+function nextQuestion() {
+  if (currentIndex < currentPool.length - 1) {
+    currentIndex++;
+    renderQuestion();
+  } else {
+    showResults();
+  }
+}
+
+function showResults() {
+  document.getElementById("progressBar").style.width = "100%";
+  document.getElementById("quizArea").style.display = "none";
+  document.getElementById("resultBox").style.display = "block";
+
+  const pct = Math.round((score / currentPool.length) * 100);
+  document.getElementById("finalPercent").textContent = `${pct}%`;
+  document.getElementById("finalFraction").textContent = `${score} von ${currentPool.length} richtig`;
+
+  const retryWrongBtn = document.getElementById("retryWrongBtn");
+  if (wrongQuestions.length > 0) {
+    retryWrongBtn.style.display = "inline-block";
+    retryWrongBtn.textContent = `Falsche Fragen wiederholen (${wrongQuestions.length})`;
+  } else {
+    retryWrongBtn.style.display = "none";
+  }
+
+  let title = "Super gemacht!";
+  let text = "Du beherrschst alle Inhalte dieses Kapitels.";
+  if (pct < 50) {
+    title = "Guter Start!";
+    text = "Nutze die Themen-Filter oben oder wiederhole gezielt die falschen Fragen.";
+  } else if (pct < 85) {
+    title = "Schon sehr stark!";
+    text = "Die wichtigsten Grundlagen sitzen – gehe jetzt noch die restlichen Detailfragen durch.";
+  }
+  document.getElementById("resultTitle").textContent = title;
+  document.getElementById("resultText").textContent = text;
+}
+
+initFilters();
+restartQuiz(false);
+</script>
+</body>
+</html>
