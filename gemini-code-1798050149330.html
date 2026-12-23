@@ -1,0 +1,61 @@
+<!DOCTYPE html>
+<html lang="de">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Interaktives Quiz: Schultergürtel II</title>
+<style>
+  :root {
+    --bg: #f8fafc;
+    --card: #ffffff;
+    --text: #1e293b;
+    --muted: #64748b;
+    --primary: #2563eb;
+    --primary-hover: #1d4ed8;
+    --success-bg: #dcfce7;
+    --success-border: #22c55e;
+    --success-text: #15803d;
+    --error-bg: #fee2e2;
+    --error-border: #ef4444;
+    --error-text: #b91c1c;
+    --border: #e2e8f0;
+  }
+  * { box-sizing: border-box; font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif; }
+  body { background: var(--bg); color: var(--text); margin: 0; padding: 16px; display: flex; justify-content: center; }
+  .container { width: 100%; max-width: 780px; background: var(--card); border-radius: 16px; box-shadow: 0 4px 20px rgba(0,0,0,0.06); padding: 24px 28px; border: 1px solid var(--border); }
+  .header { display: flex; justify-content: space-between; align-items: center; margin-bottom: 16px; flex-wrap: wrap; gap: 8px; }
+  .title { font-size: 1.22rem; font-weight: 700; margin: 0; }
+  .badge { background: #eff6ff; color: var(--primary); padding: 4px 12px; border-radius: 999px; font-size: 0.85rem; font-weight: 600; }
+  .progress-wrap { width: 100%; height: 8px; background: var(--border); border-radius: 999px; overflow: hidden; margin-bottom: 20px; }
+  .progress-bar { height: 100%; background: var(--primary); width: 0%; transition: width 0.3s ease; }
+  .meta-row { display: flex; justify-content: space-between; align-items: center; margin-bottom: 8px; gap: 8px; flex-wrap: wrap; }
+  .category { font-size: 0.8rem; text-transform: uppercase; letter-spacing: 0.05em; color: var(--muted); font-weight: 600; }
+  .type-tag { font-size: 0.78rem; padding: 3px 10px; border-radius: 999px; font-weight: 600; background: #fef3c7; color: #b45309; }
+  .question { font-size: 1.12rem; font-weight: 600; line-height: 1.45; margin-bottom: 18px; }
+  .options { display: flex; flex-direction: column; gap: 10px; }
+  .option-btn {
+    text-align: left; background: #fff; border: 2px solid var(--border); border-radius: 12px;
+    padding: 13px 16px; font-size: 0.96rem; color: var(--text); cursor: pointer;
+    transition: all 0.15s ease; display: flex; align-items: center; gap: 12px;
+  }
+  .option-btn:hover:not(:disabled) { border-color: var(--primary); background: #f8faff; }
+  .option-btn.selected { border-color: var(--primary); background: #eff6ff; }
+  .option-btn:disabled { cursor: default; }
+  .option-btn.correct { background: var(--success-bg); border-color: var(--success-border); color: var(--success-text); font-weight: 600; }
+  .option-btn.wrong { background: var(--error-bg); border-color: var(--error-border); color: var(--error-text); }
+  .marker {
+    min-width: 28px; height: 28px; border-radius: 8px; background: #f1f5f9; border: 1.5px solid #cbd5e1;
+    display: flex; align-items: center; justify-content: center; font-weight: 700; font-size: 0.85rem; color: #334155;
+  }
+  .option-btn.selected .marker { background: var(--primary); border-color: var(--primary); color: #fff; }
+  .option-btn.correct .marker { background: var(--success-border); border-color: var(--success-border); color: #fff; }
+  .option-btn.wrong .marker { background: var(--error-border); border-color: var(--error-border); color: #fff; }
+  .feedback {
+    margin-top: 18px; padding: 14px 16px; border-radius: 12px; font-size: 0.94rem; line-height: 1.45;
+    display: none; background: #f1f5f9; border-left: 4px solid var(--primary);
+  }
+  .feedback.show { display: block; }
+  .controls { display: flex; justify-content: space-between; align-items: center; margin-top: 22px; gap: 12px; flex-wrap: wrap; }
+  .btn {
+    background: var(--primary); color: #fff; border: none; border-radius: 10px; padding: 11px 20px;
+    font-size: 0.95rem; font-weight: 600; cursor: pointer; transition
